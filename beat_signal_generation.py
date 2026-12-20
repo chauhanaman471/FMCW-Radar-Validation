@@ -27,4 +27,4 @@ def generate_beat_signal(
 
     # No reflected signal exists before the round-trip delay has elapsed.
     beat_signal[time < propagation_delay] = 0
-    return beat_signal, beat_frequency, propagation_delay
+    return beat_signal, beat_frequency, propagation_delay, beat_amplitude

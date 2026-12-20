@@ -10,6 +10,10 @@ import matplotlib.pyplot as plt
 from beat_signal_generation import generate_beat_signal
 from range_estimation import range_estimation
 from signal_impairements import add_impairement_noise
+from signal_impairements import add_impairement_dc_offset
+from signal_impairements import add_impairement_adc_clipping
+
+from validation import nominal_range_estimation
 
 # Define the transmit chirp parameters:
 # 77-78 GHz is a typical automotive radar band, and B / T is the chirp slope S.
@@ -38,10 +42,10 @@ print(f"Number of ADC Samples: {num_ADC_samples}")
 # Assume a stationary target 30 meters from the radar.
 # The transmitted wave travels to the target and back, so the round-trip
 # distance is 2R and the propagation delay is tau = 2R / c.
-target_distance = 30  # Range R, in meters
+target_distance = 30.07  # Range R, in meters
 
-# Generate the sinusoidal beat signal and its associated frequency/delay.
-beat_signal, beat_frequency, propagation_delay = generate_beat_signal(target_distance, chirp_slope, time)
+# Generate the sinusoidal beat signal and its associated frequency/delay/amplitude.
+beat_signal, beat_frequency, propagation_delay, beat_amplitude = generate_beat_signal(target_distance, chirp_slope, time)
 
 # The received chirp has the same slope but is delayed by propagation_delay.
 # Frequency after the delay: f_rx(t) = f_start + S * (t - tau).
@@ -54,21 +58,42 @@ print(f"Target Distance : {target_distance} meters")
 
 # Adding modelled AWGN with snr_db = 10
 
-beat_signal = add_impairement_noise(beat_signal,snr_dB=10)
+# beat_signal = add_impairement_noise(beat_signal,snr_dB=10)
+
+# Adding modelled dc offset 
+# beat_signal = add_impairement_dc_offset(beat_signal,0.8)
+# This shifts the signal by 0.8
+
+# print(f"Beat signal Amplitude: {beat_amplitude} volts")
+# Adding ADC Clipping 
+# beat_signal = add_impairement_adc_clipping(beat_signal)
 
 # Estimate range by locating the strongest frequency component in the beat
 # signal. The FFT converts the time-domain ADC samples into frequency bins.
-estimated_target_distance, detected_beat_frequency, fft_frequency_bins, fft_magnitude = range_estimation(
+actual_target_distance, actual_beat_frequency, fft_frequency_bins, fft_magnitude = range_estimation(
     beat_signal,
     ADC_sampling_frequency,
     chirp_slope,
 )
 
 print(f"Expected Beat Frequency: {beat_frequency:.2f} Hz")
-print(f"Detected Beat Frequency: {detected_beat_frequency:.2f} Hz")
-print(f"Estimated Target Distance: {estimated_target_distance:.2f} m")
-print(f"Actual Target Distance: {target_distance:.2f} m")
+print(f"Detected Beat Frequency: {actual_beat_frequency:.2f} Hz")
+print(f"Estimated Target Distance: {target_distance:.2f} m")
+print(f"Actual Target Distance: {actual_target_distance:.2f} m")
 
+# Running validation testcases to verify the results with the defined acceptance values
+range_result = nominal_range_estimation(actual_target_distance,target_distance) 
+
+# Running validation testcase to verify range estimation algorithm meets specified accuracy for multiple targets
+target_distances_array = [5, 15, 30, 30.07, 45, 60, 74]
+
+for current_target_distance in target_distances_array :
+    beat_signal, _, _, _ = generate_beat_signal(current_target_distance,chirp_slope,time)
+    estimated_target_distance, _, _, _ = range_estimation(beat_signal, ADC_sampling_frequency, chirp_slope)
+    range_result = nominal_range_estimation(current_target_distance, estimated_target_distance)
+
+
+"""
 # Plot frequency versus time to visualize the delay between the chirp copies.
 plt.figure(figsize=(10, 6))
 plt.plot(time * 1e6, transmitter_frequency_instantaneous / 1e9, color='blue')
@@ -79,9 +104,8 @@ plt.title('Instantaneous Frequency')
 plt.legend(['Transmitted Chirp Signal', 'Received Chirp Signal'])
 plt.grid(True)
 plt.tight_layout()
-plt.savefig('transmitted_received_chirp_signal_Range_30_AWGN_SNR_10dB.png')
+plt.savefig('transmitted_received_chirp_signal_Range_30_ADC_Clipping_Amp=1.5.png')
 plt.show()
-
 
 # Plot the ADC samples of the mixed, low-frequency beat waveform.
 plt.figure(figsize=(10, 4))
@@ -91,7 +115,7 @@ plt.ylabel('Amplitude (Volts)')
 plt.title('Beat Signal')
 plt.grid(True)
 plt.tight_layout()
-plt.savefig('beat_signal_Range_30_AWGN_SNR_10dB.png', dpi=150)
+plt.savefig('beat_signal_Range_30_ADC_Clipping_Amp=1.5.png', dpi=150)
 plt.xlim(0, 2)
 plt.show()
 
@@ -103,6 +127,7 @@ plt.ylabel('Magnitude')
 plt.title('FFT Spectrum of Beat Signal')
 plt.grid(True)
 plt.tight_layout()
-plt.savefig('fft_spectrum_beat_signal_Range_30_AWGN_SNR_10dB.png', dpi=150)
+plt.savefig('fft_spectrum_beat_signal_Range_30_ADC_Clipping_Amp=1.5.png', dpi=150)
 #plt.xlim(3.8, 4.2)
 plt.show()
+"""

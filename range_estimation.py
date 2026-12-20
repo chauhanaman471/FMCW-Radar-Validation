@@ -14,6 +14,12 @@ def range_estimation(beat_signal, ADC_sampling_frequency, chirp_slope, use_windo
 
     We will use Hanning Window to reduce the effect of spectral leakage
     """
+
+    # Estimate and remove DC offset effect
+    # lets say our beat_signal = 0.5cos(wt) + 0.8 ==> mean = 0.5cos(wt) approx
+    # measured_dc_offset = np.mean(beat_signal)
+    # beat_signal = beat_signal - measured_dc_offset
+
     no_of_samples = len(beat_signal)
     if use_window == True:
         window = np.hanning(no_of_samples)
@@ -35,13 +41,13 @@ def range_estimation(beat_signal, ADC_sampling_frequency, chirp_slope, use_windo
     fft_magnitude[1:-1] *= 2
 
     peak_index = np.argmax(fft_magnitude)
-    estimated_beat_frequency = frequency_bins[peak_index]
-    estimated_target_distance = (
-        speed_of_light * estimated_beat_frequency
+    actual_beat_frequency = frequency_bins[peak_index]
+    actual_target_distance = (
+        speed_of_light * actual_beat_frequency
     ) / (2 * chirp_slope)
     return (
-        estimated_target_distance,
-        estimated_beat_frequency,
+        actual_target_distance,
+        actual_beat_frequency,
         frequency_bins,
         fft_magnitude,
     )

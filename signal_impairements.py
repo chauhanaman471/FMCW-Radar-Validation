@@ -36,3 +36,10 @@ def add_impairement_noise (beat_signal, snr_dB, seed_value_prng = 42):
 
 def add_impairement_dc_offset(beat_signal, dc_offset_voltage):
     return (beat_signal + dc_offset_voltage)
+
+# ADC Clipping: Saturates the Amplitude 
+# When the signal voltage level exceeds the ADC min and ADC maximum voltage range, the signal gets clipped off
+# We need to make sure the input voltage range of beat signal should be within the ADC voltage range
+
+def add_impairement_adc_clipping(beat_signal,min_adc_voltage = -1.0, max_adc_voltage = 1.0):
+    return np.clip(beat_signal,min_adc_voltage,max_adc_voltage)
